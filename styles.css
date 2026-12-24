@@ -560,3 +560,18 @@ a.nt:hover{color:var(--acc-ink);text-decoration:underline}
 }
 :root,[data-theme=studio]{--barsolid:#f3f2ee}
 [data-theme=glass]{--barsolid:#130e24}
+/* compact tasks (Details off) */
+.dsw{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13px;cursor:pointer;flex:none;padding:0 4px;min-height:40px;color:var(--ink2)}
+.dsw input{position:absolute;opacity:0;width:1px;height:1px}
+.dsw i{width:38px;height:22px;border-radius:999px;background:var(--line2);position:relative;transition:background .18s}
+.dsw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.dsw input:checked+i{background:var(--acc)}
+.dsw input:checked+i::after{transform:translateX(16px)}
+.dsw input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
+.compact .tc{margin-bottom:5px;border-radius:10px}
+.compact .tco{padding:7px 10px}
+.compact .tc .t{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.compact .tc .m{margin-top:3px;gap:4px;font-size:11px}
+.compact .tc .m + .m,.compact .tc .qa,.compact .mrow .qa{display:none!important}
+.compact .mrow{padding-block:6px}
+@media(max-width:760px){.compact .tc .m .av+span{display:none}}

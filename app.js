@@ -46,8 +46,8 @@ const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}
 /* ---------- state ---------- */
 const S = {tasks:{},comments:{},activity:[],money:{},settings:{},creators:{},stats:{},recruits:{},profiles:{},notes:{},ledger:{},messages:{}};
 const ui = {mode:'me',pulse:null,enter:false,rtab:'creators',route:'week',wk:monday(today()),who:'all',focus:'',q:'',owner:'',st:'',game:'cod',drawer:null,showAll:{},menu:false};
-try { const u = JSON.parse(localStorage.getItem('7h-ui')||'{}'); ui.who = u.who||'all'; ui.focus = u.focus||''; ui.rtab = u.rtab||'creators'; ui.mode = u.mode||'me'; ui.ch = u.ch||'general'; } catch {}
-const keep = () => { try { localStorage.setItem('7h-ui', JSON.stringify({who:ui.who,focus:ui.focus,rtab:ui.rtab,mode:ui.mode,ch:ui.ch})); } catch {} };
+try { const u = JSON.parse(localStorage.getItem('7h-ui')||'{}'); ui.who = u.who||'all'; ui.focus = u.focus||''; ui.rtab = u.rtab||'creators'; ui.mode = u.mode||'me'; ui.ch = u.ch||'general'; ui.detail = !!u.detail; } catch {}
+const keep = () => { try { localStorage.setItem('7h-ui', JSON.stringify({who:ui.who,focus:ui.focus,rtab:ui.rtab,mode:ui.mode,ch:ui.ch,detail:ui.detail})); } catch {} };
 let sb = null, session = null, me = null, demo = false;
 const myName = () => me?.name || 'Someone';
 
@@ -151,7 +151,7 @@ function shell() {
      <button class="it" id="renameB">Change my name</button>
      ${demo?'<div class="small mute" style="padding:6px 10px">Preview with sample data. Changes are not saved.</div>':'<button class="it" id="outB">Sign out</button>'}
      <div class="small mute" style="padding:8px 10px 2px">Shortcuts: <kbd>N</kbd> new task · <kbd>/</kbd> search</div></div></div></div>
-  </div></header><main id="main" tabindex="-1" class="${ui.enter?'enter':''}">${view()}</main>`;
+  </div></header><main id="main" tabindex="-1" class="${ui.enter?'enter':''}${ui.detail?'':' compact'}">${view()}</main>`;
 }
 function view() {
   if (!me) return vWho();
@@ -180,7 +180,7 @@ function myRow(t, when, cls='') {
 function vWeek() {
   const w = ui.wk, days = [...Array(7)].map((_,i)=>addD(w,i)), T = today(), cur = w===monday(T);
   const R = Object.values(S.tasks).filter(t=>t.status==='roadblock');
-  const head = `${band()}<div class="hd"><div><h1>${ui.mode==='team'?'Team week':'My week'}</h1><p class="mono small">${fd(w).toUpperCase()} – ${fd(addD(w,6)).toUpperCase()}${cur?' · THIS WEEK':''}</p></div><span class="sp"></span>
+  const head = `${band()}<div class="hd"><div><h1>${ui.mode==='team'?'Team week':'My week'}</h1><p class="mono small">${fd(w).toUpperCase()} – ${fd(addD(w,6)).toUpperCase()}${cur?' · THIS WEEK':''}</p></div><span class="sp"></span><label class="dsw" title="Show tags and quick buttons on every task"><input type="checkbox" role="switch" id="detSw" ${ui.detail?'checked':''}><i aria-hidden="true"></i><span>Details</span></label>
   <div class="seg" role="group" aria-label="View"><button data-mode="me" aria-pressed="${ui.mode!=='team'}">Me</button><button data-mode="team" aria-pressed="${ui.mode==='team'}">Team</button></div>
   <div class="seg" role="group" aria-label="Week"><button data-wk="-7" aria-label="Previous week">‹</button><button data-wk="0" aria-pressed="${cur}">This week</button><button data-wk="7" aria-label="Next week">›</button></div>
   ${ui.mode==='team'?`<select class="f" id="whoSel" style="width:auto" aria-label="Show tasks for"><option value="all">Everyone</option>${STAFF.map(p=>`<option ${ui.who===p?'selected':''}>${p}</option>`).join('')}</select>`:''}
@@ -248,8 +248,8 @@ function vTasks() {
   const laterOpen = !!ui.showAll['g3h'];
   const todoInner = sub('This week',g1,'g1',15,false) + sub('Next 30 days',g2,'g2',10,!!ui.showAll['g2h']) + sub('Later',g3,'g3',10,!laterOpen);
   const others = STATUS.slice(1).map(([k,l])=>{const C=L.filter(t=>(t.status||'todo')===k).sort(k==='done'?(a,b)=>ts(b.updated_at)-ts(a.updated_at):sortT);return col(k,l,list(C,k,k==='done'?8:25)||`<div class="small mute" style="padding:6px">${k==='roadblock'?'Nothing blocked.':'Empty.'}</div>`,C.length)}).join('');
-  return `<div class="hd"><div><h1>Tasks</h1><p>${L.length} tasks. Hover a card for quick status, or open it for notes and comments.</p></div><span class="sp"></span><button class="btn p" id="newTask">${ic('plus')}New task <kbd>N</kbd></button></div>
-  <div class="fbar"><input class="f" id="q" placeholder="Search tasks  ( / )" value="${esc(ui.q)}" aria-label="Search tasks"><select class="f" id="ownSel" aria-label="Owner"><option value="">Anyone</option>${STAFF.map(p=>`<option ${ui.owner===p?'selected':''}>${p}</option>`).join('')}</select></div>
+  return `<div class="hd"><div><h1>Tasks</h1><p>${L.length} tasks. ${ui.detail?'Hover a card for quick status, or open it for notes and comments.':'Tap a task to change its status or add notes. Turn on Details to see tags and quick buttons.'}</p></div><span class="sp"></span><button class="btn p" id="newTask">${ic('plus')}New task <kbd>N</kbd></button></div>
+  <div class="fbar"><input class="f" id="q" placeholder="Search tasks  ( / )" value="${esc(ui.q)}" aria-label="Search tasks"><select class="f" id="ownSel" aria-label="Owner"><option value="">Anyone</option>${STAFF.map(p=>`<option ${ui.owner===p?'selected':''}>${p}</option>`).join('')}</select><label class="dsw" title="Show tags and quick buttons on every task"><input type="checkbox" role="switch" id="detSw" ${ui.detail?'checked':''}><i aria-hidden="true"></i><span>Details</span></label></div>
   <div class="tagbar" role="group" aria-label="Light up an area">${allTags().map(t=>`<button class="chip tag" style="--tc:${tagColor(t)}" data-focus="${esc(t)}" aria-pressed="${ui.focus===t}"><span class="dot"></span>${esc(t)} <span class="mono" style="opacity:.6">${Object.values(S.tasks).filter(x=>(x.tags||[]).includes(t)&&x.status!=='done').length}</span></button>`).join('')}</div>
   <div class="board">${col('todo','Not started',todoInner,todo.length)}${others}</div>`;
 }
@@ -1006,6 +1006,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.id==='detSw') { ui.detail = t.checked; keep(); render(); return; }
   if (t.id==='whoSel') { ui.who = t.value; keep(); render(); }
   if (t.id==='focusSel') { ui.focus = t.value; keep(); render(); }
   if (t.id==='ownSel') { ui.owner = t.value; render(); }
