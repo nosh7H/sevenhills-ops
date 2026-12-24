@@ -552,3 +552,11 @@ a.nt:hover{color:var(--acc-ink);text-decoration:underline}
 .bbgs img{width:100%;border-radius:8px;display:block;box-shadow:0 0 0 1px var(--line)}
 .bcard figcaption.bbgc{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.bgrid.bgs{grid-template-columns:1fr}.bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.bcard figcaption{grid-template-columns:1fr}.bcard figcaption .btn{grid-column:1;grid-row:3;margin-top:6px;justify-self:start}}
+/* phone tab bar: solid, and cover the strip under it (Safari's floating toolbar area) so cards never show past it */
+@media(max-width:760px){
+  .tabs{background:var(--barsolid);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .tabs::after{content:"";position:absolute;left:0;right:0;top:100%;height:50vh;background:var(--barsolid);pointer-events:none}
+  main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+}
+:root,[data-theme=studio]{--barsolid:#f3f2ee}
+[data-theme=glass]{--barsolid:#130e24}
