@@ -1,0 +1,28 @@
+name: Creator stats
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour: live viewer samples; the 6am run also saves daily numbers
+  workflow_dispatch:
+    inputs:
+      daily:
+        description: "Save today's numbers now"
+        type: boolean
+        default: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/update-stats.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          DAILY: ${{ github.event_name == 'workflow_dispatch' && inputs.daily && '1' || '0' }}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="studio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seven Hills Ops</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#1a1330">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="7H Ops">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Space+Mono:wght@400;700&family=Unbounded:wght@500..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('7h-theme')||'studio'}catch(e){}</script>
+</head>
+<body>
+<div id="app"><div class="gate"><div class="mute">Loading Seven Hills Ops…</div></div></div>
+<div class="scrim" id="scrim"></div>
+<aside class="dr" id="dr" aria-label="Details" aria-hidden="true">
+  <div class="drh"><span id="drKind" class="mute small" style="font-weight:700"></span><span class="sp"></span><button class="btn s" id="drDel" hidden>Delete</button><button class="ib" id="drX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="drb" id="drb"></div>
+</aside>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>

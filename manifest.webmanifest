@@ -1,0 +1,20 @@
+{
+  "name": "Seven Hills Ops",
+  "short_name": "7H Ops",
+  "description": "Seven Hills internal management: weekly lookout, tasks, creators and recruiting.",
+  "start_url": "./#week",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0a17",
+  "theme_color": "#1a1330",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My week", "url": "./#week" },
+    { "name": "Tasks", "url": "./#tasks" },
+    { "name": "Numbers check", "url": "./#numbers" }
+  ]
+}
