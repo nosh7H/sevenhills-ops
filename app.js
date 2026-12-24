@@ -14,7 +14,7 @@ const GAMES = {cod:['Call of Duty','Role (AR, SMG, Flex)','Ranked SR / rank'],cs
 const CATS = ['Business & Legal','Brand & Web','Merch','Marketing','Esports','Content','Events','Ops'];
 const PALETTE = ['#805ff6','#e1306c','#25a4e8','#d49a00','#22a06b','#ff6b6f','#9a6bff','#00b3a4'];
 const LAUNCH = '2027-02-17';
-const ROUTES = [['week','Week'],['tasks','Tasks'],['timeline','Timeline'],['money','Money'],['creators','Creators'],['recruit','Recruiting'],['notes','Notes'],['activity','Activity']];
+const ROUTES = [['week','Week'],['tasks','Tasks'],['chat','Chat'],['timeline','Timeline'],['money','Money'],['creators','Creators'],['recruit','Recruiting'],['notes','Notes'],['brand','Brand kit'],['activity','Activity']];
 const BE_DEF = {tee:35,hoodie:65,teeCost:16.5,hoodieCost:34,fee:2.9,feeOrder:.3,tees:50,hoodies:30,setup:60,tax:30,goal:1000,startup:4505};
 
 /* ---------- helpers ---------- */
@@ -44,10 +44,10 @@ const ICON = {plus:'M12 5v14M5 12h14',copy:'M9 9h11v11H9zM5 15H4V4h11v1',ext:'M1
 const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 
 /* ---------- state ---------- */
-const S = {tasks:{},comments:{},activity:[],money:{},settings:{},creators:{},stats:{},recruits:{},profiles:{},notes:{},ledger:{}};
+const S = {tasks:{},comments:{},activity:[],money:{},settings:{},creators:{},stats:{},recruits:{},profiles:{},notes:{},ledger:{},messages:{}};
 const ui = {mode:'me',pulse:null,enter:false,rtab:'creators',route:'week',wk:monday(today()),who:'all',focus:'',q:'',owner:'',st:'',game:'cod',drawer:null,showAll:{},menu:false};
-try { const u = JSON.parse(localStorage.getItem('7h-ui')||'{}'); ui.who = u.who||'all'; ui.focus = u.focus||''; ui.rtab = u.rtab||'creators'; ui.mode = u.mode||'me'; } catch {}
-const keep = () => { try { localStorage.setItem('7h-ui', JSON.stringify({who:ui.who,focus:ui.focus,rtab:ui.rtab,mode:ui.mode})); } catch {} };
+try { const u = JSON.parse(localStorage.getItem('7h-ui')||'{}'); ui.who = u.who||'all'; ui.focus = u.focus||''; ui.rtab = u.rtab||'creators'; ui.mode = u.mode||'me'; ui.ch = u.ch||'general'; } catch {}
+const keep = () => { try { localStorage.setItem('7h-ui', JSON.stringify({who:ui.who,focus:ui.focus,rtab:ui.rtab,mode:ui.mode,ch:ui.ch})); } catch {} };
 let sb = null, session = null, me = null, demo = false;
 const myName = () => me?.name || 'Someone';
 
@@ -84,6 +84,8 @@ async function loadAll() {
   res.forEach((r,i) => { if (r.error) throw r.error; const t = TABLES[i]; S[t] = {}; r.data.forEach(row => apply(t,row)); });
   const a = await sb.from('activity').select('*').order('created_at',{ascending:false}).limit(150);
   if (a.error) throw a.error; S.activity = a.data;
+  const ms = await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600);
+  S.messages = {}; if (ms.error) console.warn('Chat not set up yet:', ms.error.message); else ms.data.forEach(m => S.messages[m.id] = m);
   sb.channel('ops').on('postgres_changes', {event:'*', schema:'public'}, p => {
     if (p.eventType === 'DELETE') apply(p.table, p.old, true); else apply(p.table, p.new);
     if (p.table === 'profiles' && p.new?.id === session.user.id) me = p.new;
@@ -130,15 +132,15 @@ const rpt = t => t.repeat ? `<span title="${RLBL[t.repeat]||'Repeats'}" class="r
 function setTask(t, act) { t.updated_at = new Date().toISOString(); t.updated_by = myName(); save('tasks', t, act); }
 
 /* ---------- shell ---------- */
-const NAVI = {week:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',tasks:'M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11',timeline:'M4 6h9M7 12h11M4 18h7',money:'M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.7 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3',creators:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',recruit:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3',activity:'M3 12h4l3-8 4 16 3-8h4',settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',notes:'M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v7',more:'M5 12h.01M12 12h.01M19 12h.01'};
-const MOBILE_MAIN = ['week','tasks','creators','recruit','notes'];
+const NAVI = {week:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',tasks:'M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11',timeline:'M4 6h9M7 12h11M4 18h7',money:'M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.7 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3',creators:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',recruit:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3',activity:'M3 12h4l3-8 4 16 3-8h4',settings:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',notes:'M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v7',chat:'M4 5h16v11H9l-5 4z',brand:'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z',more:'M5 12h.01M12 12h.01M19 12h.01'};
+const MOBILE_MAIN = ['week','tasks','chat','creators','notes'];
 const myOpen = () => Object.values(S.tasks).filter(t => t.status!=='done' && owns(t, myName()) && (isLate(t) || inWeek(t, monday(today())))).length;
 function shell() {
   const rb = Object.values(S.tasks).filter(t=>t.status==='roadblock').length, mine = me ? myOpen() : 0;
   const th = document.documentElement.dataset.theme;
   return `<header class="top"><div class="topin">
    <a class="brand" href="#week" aria-label="Seven Hills Ops home"><img class="w" src="assets/mark-white.png" alt=""><img class="v" src="assets/mark-violet.png" alt=""><b>SEVEN HILLS</b><span>OPS</span></a>
-   <nav class="tabs" aria-label="Sections">${ROUTES.filter(([k])=>k!=='timeline'||feat('timeline')).concat(isAdmin()?[['settings','Settings']]:[]).map(([k,l])=>`<a href="#${k}" class="${MOBILE_MAIN.includes(k)?'':'msec'}${k==='settings'?' gear':''}" ${ui.route===k||(k==='creators'&&(ui.route==='numbers'||ui.route==='kit'))?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAVI[k]||''}"/></svg><span>${l}</span>${k==='tasks'&&(mine||rb)?`<span class="ct${rb?' rb':''}" title="${mine} open for you this week${rb?`, ${rb} roadblock${rb>1?'s':''} on the team`:''}">${mine||'!'}</span>`:''}</a>`).join('')}<button class="morebtn${['timeline','money','activity','settings'].includes(ui.route)?' on':''}" id="moreB" aria-expanded="${!!ui.more}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAVI.more}"/></svg><span>More</span></button></nav>
+   <nav class="tabs" aria-label="Sections">${ROUTES.filter(([k])=>k!=='timeline'||feat('timeline')).concat(isAdmin()?[['settings','Settings']]:[]).map(([k,l])=>`<a href="#${k}" class="${MOBILE_MAIN.includes(k)?'':'msec'}${k==='settings'?' gear':''}" ${ui.route===k||(k==='creators'&&(ui.route==='numbers'||ui.route==='kit'))?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAVI[k]||''}"/></svg><span>${l}</span>${k==='chat'&&ui.route!=='chat'&&unreadAll()?`<span class="ct" title="Unread messages">${unreadAll()}</span>`:''}${k==='tasks'&&(mine||rb)?`<span class="ct${rb?' rb':''}" title="${mine} open for you this week${rb?`, ${rb} roadblock${rb>1?'s':''} on the team`:''}">${mine||'!'}</span>`:''}</a>`).join('')}<button class="morebtn${['timeline','money','activity','settings','recruit','brand'].includes(ui.route)?' on':''}" id="moreB" aria-expanded="${!!ui.more}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAVI.more}"/></svg><span>More</span></button></nav>
    ${ui.more?`<div class="moresheet" role="menu">${ROUTES.filter(([k])=>!MOBILE_MAIN.includes(k)&&(k!=='timeline'||feat('timeline'))).concat(isAdmin()?[['settings','Settings']]:[]).map(([k,l])=>`<a role="menuitem" href="#${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAVI[k]}"/></svg>${l}</a>`).join('')}</div>`:''}
    <div class="who"><div class="menu"><button id="meB" aria-expanded="${ui.menu}" aria-label="Account and theme">${av(myName(),26)}<span class="nm">${esc(myName())}</span></button>
     <div class="pop ${ui.menu?'on':''}" id="pop"><h4>Theme</h4>
@@ -153,7 +155,7 @@ function shell() {
 }
 function view() {
   if (!me) return vWho();
-  return ({settings:vSettings,notes:vNotes,kit:vKit,numbers:vNumbers,week:vWeek,tasks:vTasks,timeline:vTimeline,money:vMoney,creators:vCreators,recruit:vRecruit,activity:vActivity}[ui.route] || vWeek)();
+  return ({settings:vSettings,chat:vChat,brand:vBrand,notes:vNotes,kit:vKit,numbers:vNumbers,week:vWeek,tasks:vTasks,timeline:vTimeline,money:vMoney,creators:vCreators,recruit:vRecruit,activity:vActivity}[ui.route] || vWeek)();
 }
 
 /* ---------- WEEK ---------- */
@@ -257,10 +259,10 @@ function card(t) {
 }
 
 /* ---------- drawer ---------- */
-function openDrawer(kind,id) { ui.drawer = {kind,id}; $('#dr').classList.add('on'); $('#scrim').classList.add('on'); $('#dr').setAttribute('aria-hidden','false'); renderDrawer(); setTimeout(()=>$('#drX').focus(),60); }
-function closeDrawer() { ui.drawer = null; $('#dr').classList.remove('on'); $('#scrim').classList.remove('on'); $('#dr').setAttribute('aria-hidden','true'); }
+function openDrawer(kind,id,nk) { ui.drawer = {kind,id,nk}; ui.nd = null; $('#dr').classList.add('on'); $('#scrim').classList.add('on'); $('#dr').setAttribute('aria-hidden','false'); renderDrawer(); setTimeout(()=>$('#drX').focus(),60); }
+function closeDrawer() { ui.drawer = null; ui.nd = null; clearTimeout(docT); $('#dr').classList.remove('wide'); $('#dr').classList.remove('on'); $('#scrim').classList.remove('on'); $('#dr').setAttribute('aria-hidden','true'); }
 function renderDrawer() {
-  const d = ui.drawer; if (!d) return; const b = $('#drb'); $('#drDel').hidden = true;
+  const d = ui.drawer; if (!d) return; const b = $('#drb'); $('#drDel').hidden = true; if (d.kind!=='note') $('#dr').classList.remove('wide');
   if (d.kind==='task') {
     const t = S.tasks[d.id]; if (!t) { b.innerHTML = '<div class="empty">This task was deleted.</div>'; return; }
     $('#drKind').textContent = [t.phase, 'Task'].filter(Boolean).join(' · '); $('#drDel').hidden = false;
@@ -510,41 +512,239 @@ function syncSoc(inp) {
   if (k==='twitch' && $('#twPrev')) { const l = twLogin(inp.value); $('#twPrev').innerHTML = l ? `<a href="https://twitchtracker.com/${esc(l)}" target="_blank" rel="noopener" style="color:var(--acc-ink);font-weight:700">twitchtracker.com/${esc(l)}</a>` : 'TwitchTracker link fills in from this'; }
 }
 
+/* ---------- shared text helpers ---------- */
+const URL_RE = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
+const urlsIn = s => [...new Set(String(s||'').match(URL_RE) || [])];
+// escape, then make links clickable and highlight @names
+const richText = s => esc(s).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)\]]/gi, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/,'').slice(0,60)}${u.length>68?'…':''}</a>`)
+  .replace(/(^|\s)@([A-Za-z]+)/g, (m,a,n) => STAFF.includes(n[0].toUpperCase()+n.slice(1).toLowerCase()) || n.toLowerCase()==='everyone' ? `${a}<b class="men">@${n}</b>` : m);
+// keep only safe formatting from pasted or saved doc HTML
+const DOC_TAGS = new Set(['P','BR','B','STRONG','I','EM','U','S','H2','H3','UL','OL','LI','A','BLOCKQUOTE','CODE','PRE','HR']);
+function cleanHTML(html) {
+  const doc = new DOMParser().parseFromString(`<div>${html||''}</div>`, 'text/html'), root = doc.body.firstChild;
+  (function walk(node) {
+    for (const el of [...node.childNodes]) {
+      if (el.nodeType === 3) continue;
+      if (el.nodeType !== 1 || /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|META|LINK|TITLE|SVG|IMG|VIDEO|AUDIO|FORM|INPUT|BUTTON|SELECT|TEXTAREA)$/.test(el.tagName)) { el.remove(); continue; }
+      walk(el);
+      let tag = el.tagName;
+      if (tag==='H1') tag = 'H2'; if (/^H[4-6]$/.test(tag)) tag = 'H3'; if (tag==='DIV'||tag==='SECTION'||tag==='ARTICLE') tag = 'P';
+      if (!DOC_TAGS.has(tag)) { el.replaceWith(...el.childNodes); continue; }
+      const href = tag==='A' ? (el.getAttribute('href')||'') : '';
+      const n = doc.createElement(tag); n.append(...el.childNodes);
+      if (tag==='A') { if (/^(https?:|mailto:)/i.test(href)) n.setAttribute('href', href); else { el.replaceWith(...n.childNodes); continue; } }
+      el.replaceWith(n);
+    }
+  })(root);
+  // turn bare URLs in text into links
+  const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts = [];
+  while (tw.nextNode()) if (!tw.currentNode.parentElement.closest("a") && /https?:\/\//i.test(tw.currentNode.data)) texts.push(tw.currentNode);
+  URL_RE.lastIndex = 0;
+  for (const t of texts) {
+    const frag = doc.createDocumentFragment(); let last = 0; const s = t.data;
+    s.replace(URL_RE, (u, i) => { frag.append(s.slice(last, i)); const a = doc.createElement('a'); a.href = u; a.textContent = u; frag.append(a); last = i + u.length; return u; });
+    frag.append(s.slice(last)); t.replaceWith(frag);
+  }
+  return root.innerHTML;
+}
+const docText = html => { const d = document.createElement('div'); d.innerHTML = cleanHTML(html).replace(/<\/(p|h2|h3|li|blockquote|pre)>|<br>/g,'$& '); return d.textContent.replace(/\s+/g,' ').trim(); };
+const docLinks = html => { const d = document.createElement('div'); d.innerHTML = cleanHTML(html); return [...d.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')); };
+const textToDoc = s => String(s||'').split(/\n{2,}/).map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('');
+// "Title - https://…", "Title https://…" or just a URL, one per line
+function parseLinks(text) {
+  const out = [];
+  for (const line of String(text||'').split(/\n/)) {
+    const us = line.match(URL_RE); if (!us) continue;
+    if (us.length > 1) { us.forEach(u => out.push({t:'', u})); continue; }
+    const u = us[0], t = line.replace(u,'').replace(/[\s\-–—:|•*·]+$/,'').replace(/^[\s\-–—:|•*·\d.)]+/,'').trim();
+    out.push({t, u});
+  }
+  return out;
+}
+const linkName = l => l.t || (SITE(l.u) ? `${SITE(l.u)} · ${host(l.u)}` : host(l.u) || l.u);
+
 /* ---------- NOTES ---------- */
 const isUrl = v => /^https?:\/\/\S+$/i.test(String(v||'').trim());
 const host = u => { try { return new URL(u).hostname.replace(/^www\./,''); } catch { return ''; } };
-const SITE = h => /docs\.google\.com\/spreadsheets/.test(h)?'Sheet':/docs\.google\.com\/document/.test(h)?'Doc':/drive\.google/.test(h)?'Drive':/claude\.ai/.test(h)?'Claude':/canva\.com/.test(h)?'Canva':/discord/.test(h)?'Discord':/twitch\.tv/.test(h)?'Twitch':/youtube|youtu\.be/.test(h)?'YouTube':/x\.com|twitter/.test(h)?'X':/instagram/.test(h)?'Instagram':/tiktok/.test(h)?'TikTok':/github/.test(h)?'GitHub':/figma/.test(h)?'Figma':/faceit/.test(h)?'FACEIT':/start\.gg/.test(h)?'start.gg':'';
+const SITE = h => /docs\.google\.com\/spreadsheets/.test(h)?'Sheet':/docs\.google\.com\/document/.test(h)?'Doc':/docs\.google\.com\/presentation/.test(h)?'Slides':/drive\.google/.test(h)?'Drive':/claude\.ai/.test(h)?'Claude':/canva\.com/.test(h)?'Canva':/discord/.test(h)?'Discord':/twitch\.tv/.test(h)?'Twitch':/youtube|youtu\.be/.test(h)?'YouTube':/x\.com|twitter/.test(h)?'X':/instagram/.test(h)?'Instagram':/tiktok/.test(h)?'TikTok':/github/.test(h)?'GitHub':/figma/.test(h)?'Figma':/faceit/.test(h)?'FACEIT':/start\.gg/.test(h)?'start.gg':/notion/.test(h)?'Notion':'';
+const NKIND = [['note','Quick note'],['doc','Doc'],['links','Link list']];
+const kindOf = n => n.kind==='doc'||n.kind==='links' ? n.kind : 'note';
+const EDIT_I = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
 function noteCard(n) {
-  const h = n.url ? host(n.url) : '', badge = n.url ? (SITE(n.url) || h.split('.')[0]) : 'Note';
-  return `<article class="note${n.pinned?' pinned':''}" style="--tc:${tagColor(n.area||'Ops')}">
-   <div class="nh"><span class="nbadge mono">${esc(badge)}</span>${n.area?tagChip(n.area):''}<span class="sp"></span>
+  const k = kindOf(n), h = n.url ? host(n.url) : '';
+  const badge = k==='doc' ? 'Doc' : k==='links' ? `${(n.links||[]).length} links` : n.url ? (SITE(n.url) || h.split('.')[0]) : 'Note';
+  const head = `<div class="nh"><span class="nbadge mono">${esc(badge)}</span>${n.area?tagChip(n.area):''}<span class="sp"></span>
     <button class="ib sm" data-npin="${esc(n.id)}" aria-pressed="${!!n.pinned}" aria-label="${n.pinned?'Unpin':'Pin'} ${esc(n.title||'note')}" title="${n.pinned?'Unpin':'Pin to top'}"><svg viewBox="0 0 24 24"><path d="${NAVI.notes}"/></svg></button>
-    <button class="ib sm" data-nedit="${esc(n.id)}" aria-label="Edit ${esc(n.title||'note')}" title="Edit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></div>
-   ${n.url?`<a class="nt" href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title||h)} ${ic('ext')}</a><span class="small mute nurl">${esc(h)}</span>`:`<b class="nt">${esc(n.title||'Untitled note')}</b>`}
-   ${n.body?`<p class="nb">${esc(n.body)}</p>`:''}
-   <div class="nf small mute"><span>${esc(n.updated_by||n.created_by||'')}${n.updated_at||n.created_at?' · '+ago(n.updated_at||n.created_at):''}</span><span class="sp"></span>${n.url?`<button class="lnk" data-ncopy="${esc(n.url)}">Copy link</button>`:`<button class="lnk" data-ncopy="${esc(n.body||n.title)}">Copy</button>`}</div></article>`;
+    <button class="ib sm" data-nedit="${esc(n.id)}" aria-label="${k==='note'?'Edit':'Open'} ${esc(n.title||'note')}" title="${k==='note'?'Edit':'Open'}">${EDIT_I}</button></div>`;
+  const foot = copy => `<div class="nf small mute"><span>${esc(n.updated_by||n.created_by||'')}${n.updated_at||n.created_at?' · '+ago(n.updated_at||n.created_at):''}</span><span class="sp"></span>${copy}</div>`;
+  let mid = '', copy = '';
+  if (k==='links') {
+    const L = n.links||[];
+    mid = `<button class="nt lnk" data-nedit="${esc(n.id)}" style="text-align:left">${esc(n.title||'Link list')}</button><ul class="nlinks">${L.slice(0,6).map(l=>`<li><a href="${esc(l.u)}" target="_blank" rel="noopener"><span class="nbadge mono">${esc(SITE(l.u)||'Link')}</span>${esc(linkName(l))}</a></li>`).join('')}</ul>${L.length>6?`<button class="lnk small" data-nedit="${esc(n.id)}">+${L.length-6} more</button>`:''}`;
+    copy = `<button class="lnk" data-ncopy="${esc(L.map(l=>`${linkName(l)} — ${l.u}`).join('\n'))}">Copy all</button>`;
+  } else if (k==='doc') {
+    const txt = docText(n.doc), lc = docLinks(n.doc).length;
+    mid = `<button class="nt lnk" data-nedit="${esc(n.id)}" style="text-align:left">${esc(n.title||'Untitled doc')}</button>${txt?`<p class="nb">${esc(txt.slice(0,220))}${txt.length>220?'…':''}</p>`:''}${lc?`<span class="small mute">${lc} link${lc>1?'s':''} inside</span>`:''}`;
+    copy = `<button class="lnk" data-nedit="${esc(n.id)}">Open</button>`;
+  } else {
+    mid = `${n.url?`<a class="nt" href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title||h)} ${ic('ext')}</a><span class="small mute nurl">${esc(h)}</span>`:`<b class="nt">${esc(n.title||'Untitled note')}</b>`}${n.body?`<p class="nb">${richText(n.body)}</p>`:''}`;
+    copy = n.url ? `<button class="lnk" data-ncopy="${esc(n.url)}">Copy link</button>` : `<button class="lnk" data-ncopy="${esc(n.body||n.title)}">Copy</button>`;
+  }
+  return `<article class="note k-${k}${n.pinned?' pinned':''}" style="--tc:${tagColor(n.area||'Ops')}">${head}${mid}${foot(copy)}</article>`;
 }
 function vNotes() {
   const q = (ui.nq||'').toLowerCase();
-  const all = Object.values(S.notes).filter(n => (!ui.narea || n.area===ui.narea) && (!q || [n.title,n.body,n.url,n.area].join(' ').toLowerCase().includes(q)))
+  const hay = n => [n.title,n.body,n.url,n.area,docText(n.doc),...(n.links||[]).flatMap(l=>[l.t,l.u])].join(' ').toLowerCase();
+  const all = Object.values(S.notes).filter(n => (!ui.narea || n.area===ui.narea) && (!q || hay(n).includes(q)))
     .sort((a,b)=>(a.sort||0)-(b.sort||0) || ts(b.updated_at||b.created_at)-ts(a.updated_at||a.created_at));
   const pinned = all.filter(n=>n.pinned), rest = all.filter(n=>!n.pinned);
   const areas = [...new Set(Object.values(S.notes).map(n=>n.area).filter(Boolean))];
-  return `<div class="hd"><div><h1>Notes</h1><p>Links, references and quick notes the whole team needs. Pin the important ones to the top.</p></div></div>
-  <form id="nqF" class="card qadd"><input class="f" id="nIn" placeholder="Paste a link or type a quick note, then press Enter" aria-label="New link or note" autocomplete="off"><select class="f" id="nArea" aria-label="Area"><option value="">Area</option>${Object.keys(TAGS).map(t=>`<option>${t}</option>`).join('')}</select><label class="pinchk"><input type="checkbox" id="nPin"> Pin</label><button class="btn p">Add</button></form>
-  <div class="fbar" style="margin-top:14px"><input class="f" id="nq" placeholder="Search notes" value="${esc(ui.nq||'')}" aria-label="Search notes"><div class="tagbar" style="margin:0" role="group" aria-label="Filter by area"><button class="chip" data-narea="" aria-pressed="${!ui.narea}">All</button>${areas.map(a=>`<button class="chip tag" style="--tc:${tagColor(a)}" data-narea="${esc(a)}" aria-pressed="${ui.narea===a}"><span class="dot"></span>${esc(a)}</button>`).join('')}</div></div>
+  return `<div class="hd"><div><h1>Notes</h1><p>Links, docs and quick notes the whole team needs. Paste several links at once and they're saved as one list.</p></div><span class="sp"></span><button class="btn" data-nnew="links">${ic('plus')}Link list</button><button class="btn p" data-nnew="doc">${ic('plus')}New doc</button></div>
+  <form id="nqF" class="card qadd"><textarea class="f" id="nIn" rows="1" placeholder="Paste links or type a note" aria-label="New link or note" autocomplete="off"></textarea><select class="f" id="nArea" aria-label="Area"><option value="">Area</option>${Object.keys(TAGS).map(t=>`<option>${t}</option>`).join('')}</select><label class="pinchk"><input type="checkbox" id="nPin"> Pin</label><button class="btn p">Add</button></form>
+  <div class="fbar" style="margin-top:14px"><input class="f" id="nq" placeholder="Search notes, docs and links" value="${esc(ui.nq||'')}" aria-label="Search notes"><div class="tagbar" style="margin:0" role="group" aria-label="Filter by area"><button class="chip" data-narea="" aria-pressed="${!ui.narea}">All</button>${areas.map(a=>`<button class="chip tag" style="--tc:${tagColor(a)}" data-narea="${esc(a)}" aria-pressed="${ui.narea===a}"><span class="dot"></span>${esc(a)}</button>`).join('')}</div></div>
   ${pinned.length?`<h2 class="nsec mono">Pinned · ${pinned.length}</h2><div class="notes">${pinned.map(noteCard).join('')}</div>`:''}
   ${rest.length?`<h2 class="nsec mono">${pinned.length?'Everything else':'All notes'} · ${rest.length}</h2><div class="notes">${rest.map(noteCard).join('')}</div>`:''}
   ${all.length?'':`<div class="card empty"><b>${q||ui.narea?'Nothing matches':'No notes yet'}</b>${q||ui.narea?'Try another search or area.':'Paste a link above to add the first one.'}</div>`}`;
 }
+// the drawer edits a draft (ui.nd) so switching type or a live update never loses typing
+function noteDraft(id, kind) {
+  const n = S.notes[id];
+  ui.nd = n ? {...n, links:(n.links||[]).map(l=>({...l})), kind:kindOf(n)} : {id, title:'', body:'', url:'', doc:'', links:[], area:'', pinned:false, kind:kind||'note'};
+  ui.ndLogged = false;
+}
+function convertDraft(to) {
+  const d = ui.nd, from = d.kind; if (from===to) return;
+  if (from==='doc') { const ed = $('#ntDoc'); if (ed) d.doc = cleanHTML(ed.innerHTML); }
+  const text = from==='doc' ? docText(d.doc) : d.body||'';
+  const links = from==='links' ? d.links : from==='doc' ? (()=>{ const x = document.createElement('div'); x.innerHTML = cleanHTML(d.doc); return [...x.querySelectorAll('a[href]')].map(a=>({t: a.textContent.trim()===a.getAttribute('href') ? '' : a.textContent.trim(), u:a.getAttribute('href')})); })() : [...(d.url?[{t:d.title,u:d.url}]:[]), ...parseLinks(d.body)];
+  if (to==='doc') d.doc = d.doc && from!=='doc' ? d.doc : (from==='links' ? `<ul>${links.map(l=>`<li><a href="${esc(l.u)}">${esc(linkName(l))}</a></li>`).join('')}</ul>` : (d.url?`<p><a href="${esc(d.url)}">${esc(d.url)}</a></p>`:'') + textToDoc(d.body));
+  if (to==='links') d.links = links.length ? links : [{t:'',u:''}];
+  if (to==='note') { d.body = from==='links' ? links.map(l=>`${linkName(l)} ${l.u}`).join('\n') : text; d.url = d.url || ''; }
+  d.kind = to;
+}
 function noteDrawer(b,d) {
-  const isNew = !S.notes[d.id], n = S.notes[d.id] || {id:d.id,title:'',body:'',url:'',area:'',pinned:false};
-  $('#drKind').textContent = isNew ? 'New note' : 'Note'; $('#drDel').hidden = isNew;
-  b.innerHTML = `<h2>${esc(n.title||'Note')}</h2><form id="noteF"><label class="l" for="ntT">Title</label><input class="f" id="ntT" value="${esc(n.title)}" style="margin-bottom:12px">
-  <label class="l" for="ntU">Link (optional)</label><input class="f" id="ntU" value="${esc(n.url)}" placeholder="https://" style="margin-bottom:12px">
-  <label class="l" for="ntB">Note</label><textarea class="f" id="ntB" style="min-height:140px">${esc(n.body)}</textarea>
-  <div class="g2" style="margin-top:12px"><div><label class="l" for="ntA">Area</label><select class="f" id="ntA"><option value="">None</option>${[...new Set([...Object.keys(TAGS),n.area].filter(Boolean))].map(t=>`<option ${n.area===t?'selected':''}>${esc(t)}</option>`).join('')}</select></div><div><label class="l">&nbsp;</label><label class="pinchk" style="min-height:40px"><input type="checkbox" id="ntP" ${n.pinned?'checked':''}> Pinned to top</label></div></div>
-  <button class="btn p">${isNew?'Add note':'Save'}</button></form>`;
+  if (!ui.nd || ui.nd.id!==d.id) noteDraft(d.id, d.nk); else if ($('#noteF')) readDraft();
+  const n = ui.nd, isNew = !S.notes[d.id], k = n.kind;
+  $('#dr').classList.toggle('wide', k!=='note');
+  $('#drKind').textContent = (isNew?'New ':'') + (NKIND.find(x=>x[0]===k)||[])[1].toLowerCase(); $('#drDel').hidden = isNew;
+  const meta = `<div class="g2" style="margin-top:12px"><div><label class="l" for="ntA">Area</label><select class="f" id="ntA">${['',...new Set([...Object.keys(TAGS),n.area].filter(Boolean))].map(t=>`<option value="${esc(t)}" ${n.area===t?'selected':''}>${t?esc(t):'None'}</option>`).join('')}</select></div><div><label class="l">&nbsp;</label><label class="pinchk" style="min-height:40px"><input type="checkbox" id="ntP" ${n.pinned?'checked':''}> Pinned to top</label></div></div>`;
+  const kinds = `<div class="seg" role="group" aria-label="Type" style="margin-bottom:14px">${NKIND.map(([v,l])=>`<button type="button" data-nkind="${v}" aria-pressed="${k===v}">${l}</button>`).join('')}</div>`;
+  const title = `<input class="f ntitle" id="ntT" value="${esc(n.title)}" placeholder="${k==='doc'?'Untitled doc':k==='links'?'Name this list':'Title'}" aria-label="Title">`;
+  let body = '';
+  if (k==='doc') {
+    const T = [['bold','B','Bold'],['italic','<i>I</i>','Italic'],['underline','<u>U</u>','Underline'],['h2','H2','Heading'],['h3','H3','Subheading'],['p','¶','Normal text'],['insertUnorderedList','•','Bulleted list'],['insertOrderedList','1.','Numbered list'],['blockquote','❝','Quote'],['link','🔗','Add link'],['removeFormat','⌫','Clear formatting']];
+    body = `<div class="dtool" role="toolbar" aria-label="Formatting">${T.map(([c,l,t])=>`<button type="button" data-fmt="${c}" title="${t}" aria-label="${t}">${l}</button>`).join('')}<span class="sp"></span><span class="small mute" id="docSaved">${isNew?'':'Saves as you type'}</span></div>
+    <div class="doced" id="ntDoc" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Doc" data-ph="Write, or paste text and links. Links become clickable on their own.">${cleanHTML(n.doc)}</div>
+    <p class="small mute" style="margin:6px 2px 0">Tip: Ctrl/⌘-click a link to open it. Ctrl/⌘+S saves.</p>`;
+  } else if (k==='links') {
+    const L = n.links.length ? n.links : [{t:'',u:''}];
+    body = `<div class="ltab" role="table" aria-label="Links"><div class="lr lh" role="row"><span>#</span><span>Name</span><span>Link</span><span></span></div>${L.map((l,i)=>`<div class="lr" role="row"><span class="mono small mute">${i+1}</span><input class="f" data-li="${i}" data-lf="t" value="${esc(l.t)}" placeholder="${esc(l.u?linkName({u:l.u}):'Name')}" aria-label="Name ${i+1}"><input class="f" data-li="${i}" data-lf="u" value="${esc(l.u)}" placeholder="https://" aria-label="Link ${i+1}" inputmode="url"><span class="lra">${l.u?`<a class="ib sm" href="${esc(l.u)}" target="_blank" rel="noopener" aria-label="Open link ${i+1}">${ic('ext')}</a>`:''}<button type="button" class="ib sm" data-lrm="${i}" aria-label="Remove row ${i+1}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>`).join('')}</div>
+    <button type="button" class="btn s" id="lAdd" style="margin-top:8px">${ic('plus')}Add row</button>
+    <details class="lpaste" ${n.links.length<2?'open':''}><summary class="small" style="font-weight:800;cursor:pointer;margin-top:14px">Paste many links at once</summary><textarea class="f" id="lBulk" rows="5" placeholder="One per line, like:&#10;Roadmap - https://docs.google.com/…&#10;https://twitch.tv/sevenhillsgg"></textarea><button type="button" class="btn s" id="lBulkB" style="margin-top:6px">Add these</button></details>`;
+  } else {
+    body = `<label class="l" for="ntU">Link (optional)</label><input class="f" id="ntU" value="${esc(n.url)}" placeholder="https://" style="margin-bottom:12px"><label class="l" for="ntB">Note</label><textarea class="f" id="ntB" style="min-height:140px">${esc(n.body)}</textarea>`;
+  }
+  b.innerHTML = `${kinds}<form id="noteF">${title}${body}${meta}<button class="btn p">${isNew?'Add':'Save'}</button></form>`;
+}
+function readDraft() {
+  const d = ui.nd; if (!d) return d;
+  if ($('#ntT')) d.title = $('#ntT').value.trim();
+  if ($('#ntA')) d.area = $('#ntA').value; if ($('#ntP')) d.pinned = $('#ntP').checked;
+  if ($('#ntU')) d.url = $('#ntU').value.trim(); if ($('#ntB')) d.body = $('#ntB').value;
+  if ($('#ntDoc')) d.doc = cleanHTML($('#ntDoc').innerHTML);
+  return d;
+}
+function saveDraft(quiet) {
+  const d = readDraft(); if (!d) return false; const prev = S.notes[d.id];
+  if (d.kind==='links') d.links = d.links.map(l=>({t:(l.t||'').trim(), u:(l.u||'').trim()})).filter(l=>l.u);
+  if (d.kind==='links' && d.links.some(l=>!isUrl(l.u))) { toast('Every link needs to start with https://'); return false; }
+  if (d.kind==='note' && d.url && !isUrl(d.url)) { toast('Links need to start with https://'); return false; }
+  if (d.kind==='links' && !d.title) d.title = 'Links · ' + fd(today());
+  if (!d.title && !d.url && !d.body && !docText(d.doc) && !d.links.length) { if (!quiet) toast('Add a title or some content.'); return false; }
+  const n = {...(prev||{created_by:myName(), created_at:new Date().toISOString(), sort:0}), id:d.id, kind:d.kind, title:d.title, url:d.kind==='note'?d.url:'', body:d.kind==='note'?d.body:'', doc:d.kind==='doc'?d.doc:'', links:d.kind==='links'?d.links:[], area:d.area, pinned:d.pinned, updated_by:myName(), updated_at:new Date().toISOString()};
+  const what = d.kind==='doc'?'doc':d.kind==='links'?'link list':'note';
+  const act = !prev ? {text:`added a ${what}: "${n.title||n.url}"`} : ui.ndLogged ? null : {text:`updated the ${what} "${n.title||n.url}"`};
+  ui.ndLogged = true;
+  save('notes', n, act);
+  return true;
+}
+let docT; function docAutosave() { if (!S.notes[ui.nd?.id]) return; clearTimeout(docT); const s = $('#docSaved'); if (s) s.textContent = 'Saving…'; docT = setTimeout(()=>{ if (saveDraft(true)) { const s = $('#docSaved'); if (s) s.textContent = 'Saved'; } }, 1200); }
+function fmt(c) {
+  const ed = $('#ntDoc'); if (!ed) return; ed.focus();
+  if (c==='link') { const sel = String(getSelection()); let u = prompt('Paste the link', isUrl(sel)?sel:'https://'); if (!u) return; u = u.trim(); if (!/^(https?:|mailto:)/i.test(u)) u = 'https://' + u; if (sel) document.execCommand('createLink', false, u); else document.execCommand('insertHTML', false, `<a href="${esc(u)}">${esc(u)}</a>&nbsp;`); }
+  else if (/^(h2|h3|p|blockquote)$/.test(c)) document.execCommand('formatBlock', false, c);
+  else document.execCommand(c, false, null);
+  docAutosave();
+}
+function addBulkLinks() {
+  const L = parseLinks($('#lBulk')?.value); if (!L.length) return toast('No links found. Each line needs an https:// link.');
+  ui.nd.links = [...ui.nd.links.filter(l=>l.u||l.t), ...L]; renderDrawer(); toast(`Added ${L.length} link${L.length>1?'s':''}.`);
+}
+
+/* ---------- CHAT ---------- */
+const CHANNELS = [['general','General','Day-to-day talk for the exec team'],['ideas','Ideas','Pitch anything: content, merch, events, partners'],['updates','Weekly updates','Each exec posts what got done, what’s next and what’s blocked']];
+const UPDATE_TPL = 'Done this week:\n- \n\nNext week:\n- \n\nBlocked / need help:\n- ';
+let READ = {}; try { READ = JSON.parse(localStorage.getItem('7h-read')||'{}'); } catch {}
+const markRead = ch => { READ[ch] = new Date().toISOString(); try { localStorage.setItem('7h-read', JSON.stringify(READ)); } catch {} };
+const unread = ch => Object.values(S.messages).filter(m => m.channel===ch && m.by_name!==myName() && ts(m.created_at) > ts(READ[ch]||0)).length;
+const unreadAll = () => CHANNELS.reduce((a,[c])=>a+unread(c),0);
+const dayLbl = s => { const d = ymd(new Date(ts(s))); return d===today() ? 'Today' : d===addD(today(),-1) ? 'Yesterday' : `${wdn(d)} ${fd(d)}`; };
+const clock = s => new Date(ts(s)).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+function vChat() {
+  const ch = CHANNELS.some(c=>c[0]===ui.ch) ? ui.ch : 'general', C = CHANNELS.find(c=>c[0]===ch);
+  const M = Object.values(S.messages).filter(m=>m.channel===ch).sort((a,b)=>ts(a.created_at)-ts(b.created_at)).slice(-300);
+  let out = '', lastDay = '', prev = null;
+  for (const m of M) {
+    const dl = dayLbl(m.created_at); if (dl!==lastDay) { out += `<div class="mday mono"><span>${dl}</span></div>`; lastDay = dl; prev = null; }
+    const grouped = prev && prev.by_name===m.by_name && ts(m.created_at)-ts(prev.created_at) < 5*6e4;
+    const mine = m.author ? m.author===session?.user?.id : m.by_name===myName();
+    const tools = mine || isAdmin() ? `<button class="ib sm mdel" data-mdel="${esc(m.id)}" aria-label="Delete message" title="Delete">${'<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>'}</button>` : '';
+    out += `<div class="msg${grouped?' g':''}${mine?' mine':''}" id="m-${esc(m.id)}">${grouped?'<span class="avsp"></span>':av(m.by_name,32)}<div class="mb">${grouped?'':`<div class="mh"><b>${esc(m.by_name)}</b><time class="mono small mute" datetime="${esc(m.created_at)}">${clock(m.created_at)}</time></div>`}<div class="mtx">${richText(m.body)}</div></div>${tools}</div>`;
+    prev = m;
+  }
+  const wk = monday(today()), posted = new Set(Object.values(S.messages).filter(m=>m.channel==='updates' && ymd(new Date(ts(m.created_at)))>=wk).map(m=>m.by_name));
+  const team = [...new Set([...Object.values(S.profiles).map(p=>p.name)].filter(Boolean))];
+  const strip = ch==='updates' ? `<div class="wstrip"><span class="small mute" style="font-weight:800">This week</span>${team.map(n=>`<span class="wp${posted.has(n)?' ok':''}" title="${esc(n)} ${posted.has(n)?'posted':'hasn’t posted yet'}">${av(n,24)}<span>${esc(n)}</span>${posted.has(n)?'✓':''}</span>`).join('')}${posted.has(myName())?'':`<button class="btn s p" id="tplB">Post my update</button>`}</div>` : '';
+  return `<div class="chat">
+   <nav class="chs" aria-label="Channels">${CHANNELS.map(([k,l,d])=>{const u = k===ch?0:unread(k); return `<button data-ch="${k}" aria-current="${k===ch}"><b># ${l}</b><span class="small mute">${d}</span>${u?`<span class="ct">${u}</span>`:''}</button>`}).join('')}</nav>
+   <section class="chm card"><div class="chh"><h1># ${C[1]}</h1><span class="small mute">${C[2]}</span></div>${strip}
+    <div class="chl" id="chList" tabindex="0" aria-label="Messages" aria-live="polite">${out || `<div class="empty" style="margin:auto"><b>No messages yet</b>${ch==='updates'?'Post the first weekly update.':'Say hi to the team.'}</div>`}</div>
+    <form id="chF" class="chf"><textarea class="f" id="chIn" rows="1" placeholder="Message #${C[1].toLowerCase()}" title="Enter to send, Shift+Enter for a new line" aria-label="Message">${esc(ui.chDraft?.[ch]||'')}</textarea><button class="btn p" aria-label="Send">Send</button></form>
+   </section></div>`;
+}
+async function sendMsg() {
+  const ch = ui.ch||'general', el = $('#chIn'), body = (el?.value||'').trim(); if (!body) return;
+  if (ch==='updates' && body===UPDATE_TPL.trim()) return toast('Fill in the template first.');
+  const row = {id: demo ? uid('m') : crypto.randomUUID(), channel:ch, body, by_name:myName(), author: demo ? null : session.user.id, created_at:new Date().toISOString()};
+  ui.chDraft = {...(ui.chDraft||{}), [ch]:''}; ui.chBottom = true;
+  apply('messages', row); markRead(ch); render(); setTimeout(()=>$('#chIn')?.focus(), 30);
+  if (ch==='updates') log({text:'posted a weekly update in Chat'});
+  if (demo) return;
+  const { error } = await sb.from('messages').insert(row);
+  if (error) { apply('messages', row, true); ui.chDraft[ch] = body; render(); toast('Could not send: ' + error.message); }
+}
+
+/* ---------- BRAND KIT ---------- */
+const BK = 'brand/';
+const BCOL = [['Crown Violet','#805FF6','Main accent. Buttons, highlights, the crown.'],['Subway Black','#141412','Text and dark bases.'],['Clifton Chalk','#FFFFFF','Light bases and type on dark.'],['Skyline Haze','#C6BDF6','Soft accent. Tints, secondary highlights.'],['Carew Midnight','#1A1330','Dark gradient top. Pair with #0D0A17 below.'],['Midnight Deep','#0D0A17','Dark gradient bottom.'],['Union Terminal Sand','#D6CBAF','Announcements only. Never with violet.'],['River Fog','#CBCBCB','Lines and quiet fills.'],['Overpass Sterling','#7A7883','Muted text and captions.'],['Roebling Smoke','#2B2B2B','Dark panels and cards.']];
+const BFONT = [['Unbounded','Headlines. Bold, all caps for posts.','https://fonts.google.com/specimen/Unbounded','SEVEN HILLS'],['Space Mono','Numbers, dates, scores, small labels.','https://fonts.google.com/specimen/Space+Mono','FEB 17 · 39.1016° N'],['Manrope','Body text, captions, long copy.','https://fonts.google.com/specimen/Manrope','Cincinnati’s creator and esports crew.']];
+const BLOGO = [
+  ['Outlined', 'For photos, busy backgrounds, stickers and merch.', [['7H outlined full colour','Full colour','mid'],['7H outlined violet','Violet','mid'],['7H outlined white','White','violet'],['7H outlined black','Black','chalk']]],
+  ['Flat', 'For clean, solid backgrounds. The everyday logo.', [['7H mark white','White','mid'],['7H mark black','Black','chalk'],['7H mark violet','Crown Violet','chalk'],['7H mark haze','Skyline Haze','mid']]],
+  ['Crown only', 'One colour. Use as a small accent, avatar or watermark.', [['Crown violet','Violet','chalk'],['Crown black','Black','chalk'],['Crown white','White','mid']]]
+];
+const BBG = ['Carew Midnight','Crown Violet','Subway Black','Clifton Chalk'];
+const fileUrl = p => encodeURI(BK + p);
+const thumb = n => encodeURI(`${BK}thumbs/${n.replace(/ /g,'-')}.webp`);
+const rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ');
+function vBrand() {
+  return `<div class="hd"><div><h1>Brand kit</h1><p>Logos, colours, type and post backgrounds. Download what you need; keep everything inside these rules.</p></div><span class="sp"></span><a class="btn" href="${fileUrl('Seven-Hills-logos.zip')}" download>Logos (.zip)</a><a class="btn p" href="${fileUrl('Seven-Hills-brand-kit.zip')}" download>Download full kit</a></div>
+  ${BLOGO.map(([h,d,L])=>`<section class="bsec"><div class="bsh"><h2>${h}</h2><span class="small mute">${d}</span></div><div class="bgrid">${L.map(([f,l,bg])=>`<figure class="bcard"><div class="bprev bg-${bg}"><img src="${thumb(f)}" alt="${esc(f)}" loading="lazy"></div><figcaption><b>${l}</b><span class="small mute mono">PNG · transparent</span><a class="btn s" href="${fileUrl('logos/'+f+'.png')}" download>Download</a></figcaption></figure>`).join('')}</div></section>`).join('')}
+  <section class="bsec"><div class="bsh"><h2>Colours</h2><span class="small mute">Tap a colour to copy its hex code.</span><span class="sp"></span><button class="btn s" data-ncopy="${esc(BCOL.map(([n,h])=>`${n} ${h}`).join('\n'))}">Copy all</button></div><div class="bcols">${BCOL.map(([n,h,u])=>`<button class="bcol" data-ncopy="${h}" aria-label="Copy ${n} ${h}"><span class="sw" style="background:${h}"></span><span class="bci"><b>${n}</b><span class="mono small">${h} · rgb ${rgb(h)}</span><span class="small mute">${u}</span></span></button>`).join('')}</div></section>
+  <section class="bsec"><div class="bsh"><h2>Type</h2><span class="small mute">All free on Google Fonts. Anton is only for the wordmark, never body or headlines.</span></div><div class="bfonts">${BFONT.map(([n,u,l,s])=>`<div class="bfont card"><div class="bfs" style="font-family:'${n}',sans-serif;${n==='Unbounded'?'font-weight:800':n==='Space Mono'?'font-weight:700':'font-weight:600'}">${s}</div><div class="bfm"><b>${n}</b><span class="small mute">${u}</span><a class="btn s" href="${l}" target="_blank" rel="noopener">Get font ${ic('ext')}</a></div></div>`).join('')}</div></section>
+  <section class="bsec"><div class="bsh"><h2>Rules</h2></div><div class="brules card"><ul class="do"><li>Leave space around the logo at least as tall as the crown.</li><li>Use the outlined logo on photos and busy backgrounds; the flat logo on solid colour.</li><li>Keep the logo at least 32px tall on screen and 0.5in in print.</li><li>Headlines in Unbounded, numbers and dates in Space Mono.</li><li>Dark posts use the Carew Midnight gradient with a soft violet glow.</li></ul><ul class="dont"><li>Don’t stretch, tilt, crop or add shadows to the logo.</li><li>Don’t recolour it outside the palette above.</li><li>Never put Union Terminal Sand next to Crown Violet.</li><li>Don’t put the flat logo on photos where it gets lost.</li><li>Don’t use Anton outside the wordmark.</li></ul></div></section>
+  <section class="bsec"><div class="bsh"><h2>Post backgrounds</h2><span class="small mute">The 7 outline in four colours. Portrait for Instagram (1080×1350), wide for X and YouTube (1600×900).</span></div><div class="bgrid bgs">${BBG.map(c=>{const f=z=>`Seven Hills ${c} ${z}`;return `<figure class="bcard"><div class="bbgs"><img class="tall" src="${thumb(f('1080x1350'))}" alt="${esc(c)} portrait" loading="lazy"><img class="wide" src="${thumb(f('1600x900'))}" alt="${esc(c)} wide" loading="lazy"></div><figcaption class="bbgc"><b>${c}</b><span class="sp"></span><a class="btn s" href="${fileUrl('backgrounds/'+f('1080x1350')+'.png')}" download>IG 1080×1350</a><a class="btn s" href="${fileUrl('backgrounds/'+f('1600x900')+'.png')}" download>X 1600×900</a></figcaption></figure>`}).join('')}</div></section>
+  <p class="small mute" style="margin-top:22px">Files live in the <span class="mono">brand</span> folder of the website’s GitHub repo. To add or replace one, upload it there with the same file name.</p>`;
 }
 
 /* ---------- MEDIA KIT ---------- */
@@ -689,13 +889,16 @@ let rt; function soon() { clearTimeout(rt); rt = setTimeout(render, 30); }
 function render() {
   if (!session && !demo) return;
   const ae = document.activeElement, fid = ae && ae.id && $('#main')?.contains(ae) ? ae.id : null, sel = fid ? ae.selectionStart : null;
+  const cl = $('#chList'), atB = ui.chBottom || !cl || cl.scrollHeight-cl.scrollTop-cl.clientHeight < 90, top = cl?.scrollTop;
+  if (ui.route==='chat' && me) markRead(ui.ch||'general');
   $('#app').innerHTML = shell();
+  { const c = $('#chList'); if (c) c.scrollTop = atB ? c.scrollHeight : top; ui.chBottom = false; }
   if (fid) { const e = document.getElementById(fid); if (e) { e.focus(); try { if (sel!=null) e.setSelectionRange(sel,sel); } catch {} } }
   if (ui.route==='creators') drawGrowth();
   if (ui.route==='kit') drawKit();
   if (ui.drawer && !$('#dr').contains(document.activeElement)) renderDrawer();
 }
-function route() { const h = location.hash.slice(1); ui.kit = h.startsWith('kit/') ? decodeURIComponent(h.slice(4)) : null; ui.route = ui.kit ? 'kit' : ROUTES.some(r=>r[0]===h)||h==='numbers'||h==='settings' ? h : 'week'; ui.menu = false; ui.more = false; ui.enter = true; render(); ui.enter = false; window.scrollTo(0,0); }
+function route() { const h = location.hash.slice(1); ui.kit = h.startsWith('kit/') ? decodeURIComponent(h.slice(4)) : null; ui.route = ui.kit ? 'kit' : ROUTES.some(r=>r[0]===h)||h==='numbers'||h==='settings' ? h : 'week'; ui.chBottom = true; ui.menu = false; ui.more = false; ui.enter = true; render(); ui.enter = false; window.scrollTo(0,0); }
 addEventListener('hashchange', route);
 new ResizeObserver(() => ui.route==='creators' && drawGrowth()).observe(document.documentElement);
 
@@ -719,6 +922,16 @@ document.addEventListener('click', e => {
   if (el = g('[data-ledger]')) return openDrawer('ledger', el.dataset.ledger);
   if (el = g('[data-npin]')) { const n = {...S.notes[el.dataset.npin]}; n.pinned = !n.pinned; n.updated_at = new Date().toISOString(); n.updated_by = myName(); save('notes', n, n.pinned ? {text:`pinned "${n.title||n.url}"`} : null); return; }
   if (el = g('[data-nedit]')) return openDrawer('note', el.dataset.nedit);
+  if (el = g('[data-nnew]')) return openDrawer('note', uid('n'), el.dataset.nnew);
+  if (el = g('[data-nkind]')) { readDraft(); convertDraft(el.dataset.nkind); renderDrawer(); return; }
+  if (el = g('[data-fmt]')) { e.preventDefault(); fmt(el.dataset.fmt); return; }
+  if (el = g('[data-lrm]')) { readDraft(); ui.nd.links.splice(+el.dataset.lrm,1); renderDrawer(); return; }
+  if (g('#lAdd')) { readDraft(); ui.nd.links.push({t:'',u:''}); renderDrawer(); setTimeout(()=>{ const r = document.querySelectorAll('[data-lf=u]'); r[r.length-1]?.focus(); },30); return; }
+  if (g('#lBulkB')) { readDraft(); addBulkLinks(); return; }
+  if (g('#ntDoc a') && (e.metaKey||e.ctrlKey)) { e.preventDefault(); window.open(g('#ntDoc a').href, '_blank', 'noopener'); return; }
+  if (el = g('[data-ch]')) { ui.ch = el.dataset.ch; keep(); ui.chBottom = true; render(); return; }
+  if (g('#tplB')) { const t = $('#chIn'); if (t) { t.value = UPDATE_TPL; ui.chDraft = {...(ui.chDraft||{}), updates:UPDATE_TPL}; t.focus(); t.setSelectionRange(17,17); autoGrow(t); } return; }
+  if (el = g('[data-mdel]')) { const m = S.messages[el.dataset.mdel]; if (!m) return; if (el.dataset.sure!=='1') { el.dataset.sure='1'; el.classList.add('sure'); el.title='Tap again to delete'; setTimeout(()=>{ el.dataset.sure=''; el.classList.remove('sure'); },3000); return; } apply('messages', m, true); render(); if (!demo) sb.from('messages').delete().eq('id', m.id).then(({error})=>error&&toast('Could not delete: '+error.message)); return; }
   if (el = g('[data-ncopy]')) { navigator.clipboard?.writeText(el.dataset.ncopy).then(()=>toast('Copied'),()=>toast('Your browser blocked copying.')); return; }
   if (el = g('[data-narea]')) { ui.narea = el.dataset.narea; return render(); }
   if (el = g('[data-mode]')) { ui.mode = el.dataset.mode; keep(); return render(); }
@@ -755,6 +968,22 @@ document.addEventListener('click', e => {
   if (el = g('[data-st]')) { const t = S.tasks[ui.drawer?.id]; if (!t) return; const s = el.dataset.st; if ((t.status||'todo')===s) return; t.status = s; bump(t.id); setTask(t, {text:`marked "${t.title}" ${SLBL[s].toLowerCase()}`, task:t.id}); if (s==='done') rollRepeat(t); renderDrawer(); if (s==='roadblock') setTimeout(()=>$('#blk')?.focus(),50); return; }
   if (el = g('[data-tag]')) { const t = S.tasks[ui.drawer?.id]; if (!t) return; const tg = el.dataset.tag; t.tags = (t.tags||[]).includes(tg) ? t.tags.filter(x=>x!==tg) : [...(t.tags||[]), tg]; setTask(t, {text:`set areas on "${t.title}": ${t.tags.join(', ')||'none'}`, task:t.id}); renderDrawer(); return; }
 });
+function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }
+document.addEventListener('keydown', e => {
+  if (e.target.id==='chIn' && e.key==='Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMsg(); return; }
+  if (e.target.id==='nIn' && e.key==='Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#nqF').requestSubmit(); return; }
+  if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='s' && ui.drawer?.kind==='note') { e.preventDefault(); if (saveDraft()) { const s = $('#docSaved'); if (s) s.textContent = 'Saved'; else toast('Saved'); } return; }
+});
+// paste: links into a link row split into rows; text/html into docs gets cleaned
+document.addEventListener('paste', e => {
+  const t = e.target, txt = e.clipboardData?.getData('text/plain') || '';
+  if (t.dataset?.lf==='u' && ui.nd && urlsIn(txt).length > 1) { e.preventDefault(); readDraft(); const i = +t.dataset.li; ui.nd.links.splice(i, 1, ...parseLinks(txt)); renderDrawer(); toast('Split into separate rows.'); return; }
+  const ed = t.closest?.('#ntDoc'); if (!ed) return;
+  e.preventDefault();
+  const html = e.clipboardData.getData('text/html');
+  document.execCommand('insertHTML', false, html ? cleanHTML(html) : cleanHTML(txt.split(/\n{2,}/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br>')+'</p>').join('')));
+  docAutosave();
+});
 document.addEventListener('keydown', e => {
   const typing = e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
   if (!typing && me && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -766,6 +995,10 @@ document.addEventListener('keydown', e => { if (e.key==='Escape') { if (ui.drawe
 document.addEventListener('input', e => {
   if (e.target.id==='q') { ui.q = e.target.value; render(); }
   if (e.target.id==='nq') { ui.nq = e.target.value; render(); }
+  if (e.target.id==='chIn') { ui.chDraft = {...(ui.chDraft||{}), [ui.ch||'general']: e.target.value}; autoGrow(e.target); }
+  if (e.target.id==='nIn') autoGrow(e.target);
+  if (e.target.id==='ntDoc') docAutosave();
+  if (e.target.dataset.lf && ui.nd) { const i = +e.target.dataset.li; ui.nd.links[i] = {...(ui.nd.links[i]||{t:'',u:''}), [e.target.dataset.lf]: e.target.value}; }
   if (e.target.id==='cU') { const u = e.target.value.trim().replace(/^@/,''); for (const [k,,id] of SOC) { const el = document.getElementById(id); if (el && !el.dataset.touched) { el.value = k==='youtube' && u ? '@'+u : u; syncSoc(el); } } const n = $('#cN'); if (n && !n.dataset.touched) n.value = u; }
   if (e.target.dataset.soc) { e.target.dataset.touched = e.target.value ? '1' : ''; syncSoc(e.target); }
   if (e.target.id==='cN') e.target.dataset.touched = e.target.value ? '1' : '';
@@ -820,21 +1053,21 @@ document.addEventListener('submit', async e => {
     save('ledger', l, {text: prev ? `updated the payment "${item}"` : `added a payment: ${item} (${money(amt)}${l.repeat?' '+(LREP.find(x=>x[0]===l.repeat)||[])[1].toLowerCase():''})`}); closeDrawer(); return;
   }
   if (f.id==='launchF') { const v = $('#launchD').value; if (!v) return; save('settings', {key:'launch', value:{date:v}}, {text:`set the launch date to ${fd(v)}`}); toast('Launch date saved'); return; }
+  if (f.id==='chF') { sendMsg(); return; }
   if (f.id==='nqF') {
     const v = $('#nIn').value.trim(); if (!v) return toast('Paste a link or type a note.');
+    if (urlsIn(v).length > 1) {
+      const L = parseLinks(v), first = v.split('\n')[0].trim(), id = uid('n');
+      const n = {id, kind:'links', title: urlsIn(first).length ? 'Links · ' + fd(today()) : first.slice(0,80), body:'', url:'', doc:'', links:L, area:$('#nArea').value, pinned:$('#nPin').checked, sort:0, created_by:myName(), created_at:new Date().toISOString()};
+      save('notes', n, {text:`added a list of ${L.length} links: "${n.title}"`}); toast(`Saved ${L.length} links as one list.`); setTimeout(()=>openDrawer('note', id), 50); return;
+    }
     const url = isUrl(v) ? v : '', id = uid('n');
     const n = {id, title: url ? (SITE(url) ? `${SITE(url)}: ${host(url)}` : host(url)) : v.split('\n')[0].slice(0,80), body: url ? '' : (v.length>80 ? v : ''), url, area:$('#nArea').value, pinned:$('#nPin').checked, sort:0, created_by:myName(), created_at:new Date().toISOString()};
     save('notes', n, {text:`added ${url?'a link':'a note'}: "${n.title}"`});
     if (url) { toast('Added. Give it a better name?'); setTimeout(()=>openDrawer('note', id), 50); }
     return;
   }
-  if (f.id==='noteF') {
-    const id = ui.drawer.id, prev = S.notes[id];
-    const n = {...(prev||{created_by:myName(), created_at:new Date().toISOString(), sort:0}), id, title:$('#ntT').value.trim(), url:$('#ntU').value.trim(), body:$('#ntB').value, area:$('#ntA').value, pinned:$('#ntP').checked, updated_by:myName(), updated_at:new Date().toISOString()};
-    if (n.url && !isUrl(n.url)) return toast('Links need to start with https://');
-    if (!n.title && !n.url && !n.body) return toast('Add a title, link or note.');
-    save('notes', n, {text: prev ? `updated the note "${n.title||n.url}"` : `added a note: "${n.title||n.url}"`}); closeDrawer(); return;
-  }
+  if (f.id==='noteF') { const isNew = !S.notes[ui.drawer.id]; if (saveDraft()) { if (isNew && ui.nd.kind!=='note') { toast('Added'); renderDrawer(); } else closeDrawer(); } return; }
   if (f.id==='numF') {
     const d = today(); let n = 0, bad = 0;
     for (const inp of document.querySelectorAll('[data-num]')) {

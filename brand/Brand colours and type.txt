@@ -1,0 +1,24 @@
+SEVEN HILLS · BRAND COLOURS AND TYPE
+
+Crown Violet        #805FF6   Main accent. Buttons, highlights, the crown.
+Subway Black        #141412   Text and dark bases.
+Clifton Chalk       #FFFFFF   Light bases and type on dark.
+Skyline Haze        #C6BDF6   Soft accent. Tints, secondary highlights.
+Carew Midnight      #1A1330 → #0D0A17   Dark gradient (top → bottom), soft violet glow.
+Union Terminal Sand #D6CBAF   Announcements only. Never with violet.
+River Fog           #CBCBCB   Lines and quiet fills.
+Overpass Sterling   #7A7883   Muted text and captions.
+Roebling Smoke      #2B2B2B   Dark panels and cards.
+
+TYPE (all free on Google Fonts)
+Unbounded   Headlines. Bold, all caps for posts.
+Space Mono  Numbers, dates, scores, small labels.
+Manrope     Body text, captions, long copy.
+Anton is for the wordmark only.
+
+LOGOS
+Outlined: photos, busy backgrounds, stickers, merch.
+Flat: clean solid backgrounds.
+Crown only: small accent, avatar, watermark.
+Leave clear space at least as tall as the crown. Minimum 32px tall on screen.
+Don't stretch, tilt, crop, add shadows or recolour outside this palette.

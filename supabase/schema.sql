@@ -296,3 +296,29 @@ revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.is_staff() to authenticated;
 grant execute on function public.is_admin() to authenticated;
 revoke execute on function public.guard_role_change() from public, anon, authenticated;
+
+-- v9: team chat (General, Ideas, Weekly updates) and richer notes (docs + link lists)
+create table if not exists messages (
+  id uuid primary key default gen_random_uuid(),
+  channel text not null default 'general',
+  body text not null check (length(body) <= 8000),
+  by_name text,
+  author uuid not null default auth.uid() references auth.users on delete set null,
+  created_at timestamptz default now(),
+  edited_at timestamptz
+);
+create index if not exists messages_channel_time on messages (channel, created_at desc);
+alter table messages enable row level security;
+drop policy if exists "staff read messages" on messages;
+drop policy if exists "staff post messages" on messages;
+drop policy if exists "own edit messages" on messages;
+drop policy if exists "own or admin delete messages" on messages;
+create policy "staff read messages" on messages for select to authenticated using (is_staff());
+create policy "staff post messages" on messages for insert to authenticated with check (is_staff() and author = auth.uid());
+create policy "own edit messages" on messages for update to authenticated using (author = auth.uid()) with check (author = auth.uid());
+create policy "own or admin delete messages" on messages for delete to authenticated using (author = auth.uid() or is_admin());
+do $$ begin alter publication supabase_realtime add table messages; exception when duplicate_object then null; end $$;
+alter table messages replica identity full;
+alter table notes add column if not exists kind text default 'note';
+alter table notes add column if not exists links jsonb default '[]'::jsonb;
+alter table notes add column if not exists doc text default '';

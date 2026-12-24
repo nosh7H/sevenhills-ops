@@ -1,6 +1,6 @@
 // Seven Hills Ops — keeps the app shell available so the home-screen app opens instantly.
 // Team data always comes live from Supabase and is never cached here.
-const CACHE = 'sh-ops-v1';
+const CACHE = "7h-ops-v9";
 const SHELL = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest', './assets/mark-white.png', './assets/mark-violet.png', './assets/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
