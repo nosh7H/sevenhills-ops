@@ -10,7 +10,7 @@
 // Once a day (or with DAILY=1): saves followers + average viewers for every creator.
 
 const { SUPABASE_URL, SUPABASE_SERVICE_KEY, TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET, YOUTUBE_API_KEY } = process.env;
-if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_KEY');
+if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) { console.log('::warning::Stats are not set up yet: add the SUPABASE_URL and SUPABASE_SERVICE_KEY secrets (see README). Skipping.'); process.exit(0); }
 
 const today = new Date().toISOString().slice(0, 10);
 const daily = process.env.DAILY === '1' || new Date().getUTCHours() === 11; // 6am Cincinnati

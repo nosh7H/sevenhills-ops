@@ -1,7 +1,7 @@
 // Seven Hills Ops — posts the weekly lookout to Discord every Monday morning.
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, DISCORD_WEBHOOK. Optional: SITE_URL.
 const { SUPABASE_URL, SUPABASE_SERVICE_KEY, DISCORD_WEBHOOK, SITE_URL } = process.env;
-if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !DISCORD_WEBHOOK) throw new Error('Missing SUPABASE_URL, SUPABASE_SERVICE_KEY or DISCORD_WEBHOOK');
+if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !DISCORD_WEBHOOK) { console.log('::warning::Weekly Discord post is not set up yet: add SUPABASE_URL, SUPABASE_SERVICE_KEY and DISCORD_WEBHOOK secrets (see README). Skipping.'); process.exit(0); }
 
 const STAFF = ['Nosh', 'Matt', 'Cooper', 'Caden', 'Cam', 'Adam', 'Nate'];
 const LAUNCH = '2027-02-17';
